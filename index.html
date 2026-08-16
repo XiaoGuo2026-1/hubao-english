@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#a9c8e8" />
+<title>虎宝英语启蒙工作台</title>
+<style>
+  :root{
+    --blue:#a9c8e8; --blue-soft:#dbe9f7;
+    --pink:#f3c6d8; --pink-soft:#fbe7ef;
+    --purple:#c9b8e8; --purple-soft:#ece3f7;
+    --ink:#5a5a72; --ink-soft:#8a8aa0;
+    --bg1:#eef4fb; --bg2:#fbeef5; --bg3:#f0ecf8;
+    --card:#ffffff;
+    --radius:22px;
+    --shadow:0 8px 24px rgba(150,150,190,.18);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",-apple-system,"Segoe UI",sans-serif;
+    color:var(--ink);
+    background:linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3));
+    background-attachment:fixed;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* 居中“手机”容器 */
+  #app{
+    max-width:480px; margin:0 auto; min-height:100vh;
+    position:relative; background:transparent;
+    display:flex; flex-direction:column;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+
+  /* 顶部栏 */
+  header{
+    position:sticky; top:0; z-index:30;
+    display:flex; align-items:center; gap:12px;
+    padding:14px 16px;
+    background:rgba(255,255,255,.72);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid rgba(180,180,210,.18);
+  }
+  .menu-btn{
+    width:42px; height:42px; border:none; border-radius:14px;
+    background:linear-gradient(135deg,var(--blue),var(--purple));
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 12px rgba(150,150,200,.3); cursor:pointer;
+    flex:0 0 auto;
+  }
+  .menu-btn span{display:block; width:18px; height:2px; background:#fff; border-radius:2px; position:relative;}
+  .menu-btn span::before,.menu-btn span::after{content:""; position:absolute; left:0; width:18px; height:2px; background:#fff; border-radius:2px;}
+  .menu-btn span::before{top:-6px;} .menu-btn span::after{top:6px;}
+  .title-wrap{flex:1; min-width:0;}
+  .title-wrap h1{font-size:17px; margin:0; font-weight:800; letter-spacing:.5px;}
+  .title-wrap p{margin:2px 0 0; font-size:11px; color:var(--ink-soft);}
+  .streak-badge{
+    flex:0 0 auto; display:flex; align-items:center; gap:4px;
+    background:linear-gradient(135deg,var(--pink),var(--purple));
+    color:#fff; font-weight:700; font-size:12px;
+    padding:6px 10px; border-radius:14px; box-shadow:var(--shadow);
+  }
+
+  /* 抽屉遮罩 */
+  .overlay{
+    position:fixed; inset:0; background:rgba(70,70,100,.35);
+    z-index:40; opacity:0; pointer-events:none; transition:opacity .25s;
+  }
+  .overlay.show{opacity:1; pointer-events:auto;}
+
+  /* 侧边抽屉 */
+  .drawer{
+    position:fixed; top:0; left:0; bottom:0; width:270px; max-width:82vw;
+    background:linear-gradient(170deg,#ffffff,var(--bg1) 60%,var(--bg3));
+    z-index:50; transform:translateX(-105%); transition:transform .28s cubic-bezier(.4,0,.2,1);
+    box-shadow:8px 0 30px rgba(140,140,190,.25);
+    display:flex; flex-direction:column; padding:18px 14px 20px;
+    overflow-y:auto;
+  }
+  .drawer.show{transform:translateX(0);}
+  .drawer-head{display:flex; align-items:center; gap:10px; padding:8px 6px 14px;}
+  .drawer-head .logo{
+    width:46px; height:46px; border-radius:16px;
+    background:linear-gradient(135deg,var(--blue),var(--pink));
+    display:flex; align-items:center; justify-content:center; font-size:24px;
+  }
+  .drawer-head h2{margin:0; font-size:16px; font-weight:800;}
+  .drawer-head small{color:var(--ink-soft); font-size:11px;}
+  .nav-item{
+    display:flex; align-items:center; gap:12px;
+    padding:13px 12px; margin:7px 0; border-radius:18px;
+    background:var(--card); cursor:pointer; border:1px solid rgba(180,180,210,.14);
+    transition:transform .15s, box-shadow .2s, background .2s;
+  }
+  .nav-item:active{transform:scale(.97);}
+  .nav-item.active{background:linear-gradient(135deg,var(--blue-soft),var(--purple-soft)); box-shadow:var(--shadow);}
+  .nav-ico{
+    width:40px; height:40px; border-radius:13px; flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,.7);
+  }
+  .nav-txt{flex:1; min-width:0;}
+  .nav-txt b{display:block; font-size:14px; font-weight:700;}
+  .nav-txt small{font-size:10.5px; color:var(--ink-soft);}
+  .nav-check{font-size:14px; color:#7ec98b; font-weight:800;}
+
+  /* 主体 */
+  main{flex:1; padding:16px 14px 30px; overflow-y:auto;}
+  .day-banner{
+    display:flex; align-items:center; justify-content:space-between;
+    background:linear-gradient(135deg,var(--blue-soft),var(--pink-soft));
+    border-radius:var(--radius); padding:12px 16px; margin-bottom:16px;
+    box-shadow:var(--shadow);
+  }
+  .day-banner .d-left b{font-size:14px;}
+  .day-banner .d-left small{display:block; color:var(--ink-soft); font-size:11px; margin-top:2px;}
+  .day-banner .d-right{font-size:12px; color:var(--ink-soft); text-align:right;}
+
+  .card{
+    background:var(--card); border-radius:var(--radius); padding:16px;
+    box-shadow:var(--shadow); margin-bottom:14px; border:1px solid rgba(180,180,210,.12);
+  }
+  .card h3{margin:0 0 4px; font-size:16px; display:flex; align-items:center; gap:8px;}
+  .card .sub{color:var(--ink-soft); font-size:12px; margin:0 0 12px;}
+
+  /* 首页板块卡片 */
+  .home-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .home-card{
+    background:var(--card); border-radius:20px; padding:14px;
+    box-shadow:var(--shadow); cursor:pointer; border:1px solid rgba(180,180,210,.12);
+    transition:transform .15s; text-align:center;
+  }
+  .home-card:active{transform:scale(.97);}
+  .home-card .hi{width:54px; height:54px; margin:0 auto 8px; border-radius:18px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.7);}
+  .home-card b{display:block; font-size:13.5px;}
+  .home-card small{font-size:10.5px; color:var(--ink-soft);}
+
+  /* 进度环 */
+  .progress-ring{display:flex; align-items:center; gap:12px; justify-content:center; margin:6px 0 4px;}
+  .progress-ring svg{transform:rotate(-90deg);}
+  .progress-ring .ptxt{font-size:13px; color:var(--ink-soft);}
+
+  /* 单词/字母 网格 */
+  .letter-hero{
+    display:flex; align-items:center; gap:16px; padding:18px;
+    border-radius:20px; background:linear-gradient(135deg,var(--blue-soft),var(--purple-soft));
+    margin-bottom:12px;
+  }
+  .letter-hero .big{font-size:58px; font-weight:900; line-height:1; color:#6a78c0;}
+  .letter-hero .meta{flex:1;}
+  .letter-hero .meta b{font-size:20px;}
+  .letter-hero .meta small{display:block; color:var(--ink-soft); font-size:12px; margin-top:3px;}
+
+  .word-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+  .word-cell{
+    background:linear-gradient(160deg,#fff,var(--bg1));
+    border-radius:18px; padding:12px 6px; text-align:center;
+    border:1px solid rgba(180,180,210,.12);
+  }
+  .word-cell .emoji{font-size:30px;}
+  .word-cell .en{font-size:13px; font-weight:800; margin-top:4px; color:#6a78c0;}
+  .word-cell .cn{font-size:10.5px; color:var(--ink-soft);}
+
+  /* 喇叭按钮 */
+  .speak{
+    border:none; cursor:pointer; width:34px; height:34px; border-radius:12px;
+    background:linear-gradient(135deg,var(--pink),var(--purple));
+    display:inline-flex; align-items:center; justify-content:center;
+    box-shadow:0 3px 8px rgba(190,150,200,.35); flex:0 0 auto; padding:0;
+  }
+  .speak:active{transform:scale(.9);}
+  .speak.playing{animation:pulse .6s infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 3px 8px rgba(190,150,200,.35);}50%{box-shadow:0 3px 16px rgba(200,140,200,.7);}}
+
+  .row{
+    display:flex; align-items:center; gap:10px;
+    padding:11px 12px; border-radius:16px; margin-bottom:9px;
+    background:linear-gradient(160deg,#fff,var(--bg1));
+    border:1px solid rgba(180,180,210,.12);
+  }
+  .row .emoji{font-size:24px; flex:0 0 auto;}
+  .row .txt{flex:1; min-width:0;}
+  .row .txt b{font-size:14px;}
+  .row .txt small{display:block; color:var(--ink-soft); font-size:11.5px; margin-top:2px;}
+
+  /* 链接按钮 */
+  .links{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;}
+  .link-btn{
+    display:inline-flex; align-items:center; gap:5px; text-decoration:none;
+    font-size:12px; font-weight:700; color:#fff; padding:7px 12px; border-radius:13px;
+    box-shadow:0 3px 8px rgba(150,150,200,.3);
+  }
+  .link-bili{background:linear-gradient(135deg,#4aa3ff,#6a78c0);}
+  .link-dy{background:linear-gradient(135deg,#ff6a8b,#ff9a6a);}
+
+  .section-actions{display:flex; gap:10px; margin-top:6px;}
+  .done-btn{
+    flex:1; border:none; cursor:pointer; padding:12px; border-radius:16px;
+    font-size:14px; font-weight:800; color:#fff;
+    background:linear-gradient(135deg,var(--blue),var(--purple));
+    box-shadow:var(--shadow);
+  }
+  .done-btn.done{background:linear-gradient(135deg,#8fd99a,#7ec98b);}
+  .done-btn:active{transform:scale(.98);}
+
+  /* 游戏 */
+  .game-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;}
+  .game-top .timer{font-size:15px; font-weight:800; color:#6a78c0; background:var(--blue-soft); padding:6px 12px; border-radius:12px;}
+  .game-top .score{font-size:14px; font-weight:800; color:#c77; background:var(--pink-soft); padding:6px 12px; border-radius:12px;}
+  .goose-stage{
+    text-align:center; padding:18px 10px; border-radius:20px;
+    background:linear-gradient(160deg,var(--purple-soft),var(--blue-soft));
+    margin-bottom:14px; position:relative; overflow:hidden;
+  }
+  .goose-stage .emoji-big{font-size:64px; transition:transform .2s;}
+  .goose-stage.shake .emoji-big{animation:shake .4s;}
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-10px);}40%{transform:translateX(10px);}60%{transform:translateX(-8px);}80%{transform:translateX(8px);}}
+  .goose-stage .q{font-size:14px; margin-top:8px; color:var(--ink);}
+  .goose-stage .q b{color:#6a78c0;}
+  .opt-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .opt{
+    border:none; cursor:pointer; padding:15px 8px; border-radius:16px; font-size:15px; font-weight:800;
+    color:#5a5a72; background:#fff; border:2px solid transparent;
+    box-shadow:var(--shadow);
+  }
+  .opt:active{transform:scale(.96);}
+  .opt.correct{background:linear-gradient(135deg,#bdf0c6,#9fe0ab); border-color:#7ec98b;}
+  .opt.wrong{background:linear-gradient(135deg,#ffd0d8,#ffb8c6); border-color:#ff9aae;}
+  .game-result{text-align:center; padding:10px;}
+  .game-result .big{font-size:46px;}
+  .game-result h3{margin:8px 0;}
+  .game-result .restart{margin-top:10px;}
+
+  footer{text-align:center; color:var(--ink-soft); font-size:11px; padding:14px; line-height:1.7;}
+  .toast{
+    position:fixed; left:50%; bottom:90px; transform:translateX(-50%) translateY(20px);
+    background:rgba(60,60,90,.92); color:#fff; padding:10px 18px; border-radius:14px;
+    font-size:13px; z-index:80; opacity:0; transition:.3s; pointer-events:none; max-width:80%;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="menu-btn" id="menuBtn" aria-label="菜单"><span></span></button>
+    <div class="title-wrap">
+      <h1>虎宝英语启蒙工作台</h1>
+      <p>磨耳朵 · 每天 5 分钟，轻松启蒙</p>
+    </div>
+    <div class="streak-badge">🔥 <span id="streakNum">0</span> 天</div>
+  </header>
+
+  <main id="view"></main>
+
+  <footer>
+    虎宝英语启蒙工作台 · 内容按日期每日自动更新<br/>
+    语音朗读使用设备内置发音，建议在安静环境跟读 🎧
+  </footer>
+</div>
+
+<!-- 抽屉 -->
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div class="logo">🦸</div>
+    <div>
+      <h2>虎宝启蒙</h2>
+      <small>六大板块 · 天天向上</small>
+    </div>
+  </div>
+  <div id="navList"></div>
+  <div style="margin-top:auto; padding:10px 6px; font-size:11px; color:var(--ink-soft);">
+    点击喇叭🔊 听发音 · 打卡养成好习惯
+  </div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 工具函数 ============ */
+const $ = (s,r=document)=>r.querySelector(s);
+function todayStr(d=new Date()){
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function dayOfYear(d=new Date()){
+  const start=new Date(d.getFullYear(),0,0);
+  return Math.floor((d-start)/86400000);
+}
+function weekdayCN(d=new Date()){
+  return ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"][d.getDay()];
+}
+function toast(msg){
+  const t=$("#toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),1600);
+}
+
+/* ============ 语音朗读 ============ */
+let voicesReady=false;
+function loadVoices(){ if(window.speechSynthesis) speechSynthesis.getVoices(); }
+if(window.speechSynthesis){ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; }
+function speak(text){
+  if(!window.speechSynthesis){ toast("当前设备不支持语音朗读"); return; }
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang="en-US"; u.rate=0.92; u.pitch=1.15;
+  // 尽量挑选英文女声
+  const vs=speechSynthesis.getVoices();
+  const en=vs.find(v=>/en[-_]US/i.test(v.lang)&&/female|samantha|zira|google/i.test(v.name))
+        || vs.find(v=>/en[-_]US/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang));
+  if(en) u.voice=en;
+  // 喇叭动画
+  document.querySelectorAll(".speak.playing").forEach(b=>b.classList.remove("playing"));
+  const btn=event&&event.currentTarget;
+  if(btn&&btn.classList) btn.classList.add("playing");
+  u.onend=()=>{ if(btn&&btn.classList) btn.classList.remove("playing"); };
+  speechSynthesis.speak(u);
+}
+
+/* ============ 打卡 / 习惯 ============ */
+const DONE_KEY="hubao_done_v1", STREAK_KEY="hubao_streak_v1";
+function getDone(){ try{return JSON.parse(localStorage.getItem(DONE_KEY))||{};}catch(e){return {};} }
+function isDone(sec){
+  const d=getDone(); const arr=d[todayStr()]||[];
+  return arr.includes(sec);
+}
+function markDone(sec){
+  const d=getDone(); const t=todayStr();
+  d[t]=d[t]||[]; if(!d[t].includes(sec)) d[t].push(sec);
+  localStorage.setItem(DONE_KEY,JSON.stringify(d));
+  updateStreak(); renderNav(); renderHomeProgress();
+}
+function updateStreak(){
+  const s=JSON.parse(localStorage.getItem(STREAK_KEY)||"{}");
+  const today=todayStr(), y=new Date(); y.setDate(y.getDate()-1); const yest=todayStr(y);
+  if(s.last===today) return;
+  if(s.last===yest) s.count=(s.count||0)+1; else s.count=1;
+  s.last=today; localStorage.setItem(STREAK_KEY,JSON.stringify(s));
+}
+function getStreak(){ return (JSON.parse(localStorage.getItem(STREAK_KEY)||"{}").count)||0; }
+
+/* ============ 赛罗奥特曼小图标 (SVG, 可着色) ============ */
+function heroIcon(color){
+  return `<svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
+    <ellipse cx="32" cy="34" rx="20" ry="22" fill="${color}"/>
+    <ellipse cx="32" cy="39" rx="13" ry="15" fill="#fff" opacity=".92"/>
+    <ellipse cx="26" cy="36" rx="3.4" ry="5" fill="${color}"/>
+    <ellipse cx="38" cy="36" rx="3.4" ry="5" fill="${color}"/>
+    <path d="M22 15 L32 6 L42 15 Z" fill="${color}"/>
+    <path d="M13 26 q-7 3 -3 12" stroke="${color}" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+    <path d="M51 26 q7 3 3 12" stroke="${color}" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+/* ============ 板块定义 ============ */
+const SECTIONS=[
+  {id:"alpha", name:"字母认知", sub:"26字母发音·自然拼读", color:"#8fb8e0", emoji:"🔤"},
+  {id:"words", name:"单词认知", sub:"每日主题单词认读", color:"#f0a8c4", emoji:"🍎"},
+  {id:"ear",   name:"英文磨耳朵", sub:"儿歌·动画泛听", color:"#b9a3e0", emoji:"🎵"},
+  {id:"talk",  name:"日常口语", sub:"生活短句跟读", color:"#7fc7c0", emoji:"💬"},
+  {id:"book",  name:"英文绘本", sub:"低幼绘本·动画短片", color:"#e0b07f", emoji:"📚"},
+  {id:"game",  name:"趣味互动", sub:"抓大鹅配对游戏", color:"#9ec98b", emoji:"🦢"},
+];
+
+/* ============ 内容数据 ============ */
+const ALPHABET=[
+  ["A","apple","🍎"],["B","ball","⚽"],["C","cat","🐱"],["D","dog","🐶"],["E","egg","🥚"],
+  ["F","fish","🐟"],["G","gift","🎁"],["H","hat","🎩"],["I","ice","🧊"],["J","juice","🧃"],
+  ["K","key","🔑"],["L","lion","🦁"],["M","moon","🌙"],["N","nose","👃"],["O","orange","🍊"],
+  ["P","pig","🐷"],["Q","queen","👑"],["R","rabbit","🐰"],["S","sun","☀️"],["T","tree","🌳"],
+  ["U","umbrella","☂️"],["V","violin","🎻"],["W","whale","🐳"],["X","box","📦"],["Y","yogurt","🥛"],["Z","zebra","🦓"]
+];
+
+const WORD_THEMES=[
+  {name:"水果",words:[["apple","苹果","🍎"],["banana","香蕉","🍌"],["orange","橙子","🍊"],["grape","葡萄","🍇"],["strawberry","草莓","🍓"],["watermelon","西瓜","🍉"],["peach","桃子","🍑"],["pear","梨","🍐"],["cherry","樱桃","🍒"]]},
+  {name:"食物",words:[["bread","面包","🍞"],["egg","鸡蛋","🥚"],["rice","米饭","🍚"],["milk","牛奶","🥛"],["cake","蛋糕","🍰"],["noodles","面条","🍜"],["meat","肉","🍖"],["fish","鱼","🐟"],["cookie","饼干","🍪"]]},
+  {name:"动物",words:[["cat","猫","🐱"],["dog","狗","🐶"],["pig","猪","🐷"],["duck","鸭","🦆"],["rabbit","兔","🐰"],["elephant","大象","🐘"],["lion","狮子","🦁"],["panda","熊猫","🐼"],["tiger","老虎","🐯"]]},
+  {name:"颜色",words:[["red","红色","🔴"],["blue","蓝色","🔵"],["yellow","黄色","🟡"],["green","绿色","🟢"],["pink","粉色","🩷"],["purple","紫色","🟣"],["orange","橙色","🟠"],["black","黑色","⚫"],["white","白色","⚪"]]},
+  {name:"物品",words:[["book","书","📕"],["ball","球","⚽"],["car","汽车","🚗"],["cup","杯子","🥤"],["bag","书包","🎒"],["key","钥匙","🔑"],["phone","电话","📱"],["clock","钟表","⏰"],["bed","床","🛏️"]]},
+  {name:"天气",words:[["sun","太阳","☀️"],["rain","雨","🌧️"],["cloud","云","☁️"],["snow","雪","❄️"],["wind","风","🌬️"],["rainbow","彩虹","🌈"],["storm","暴风雨","⛈️"],["star","星星","⭐"],["moon","月亮","🌙"]]},
+  {name:"日期",words:[["Monday","星期一","📅"],["Tuesday","星期二","📅"],["Wednesday","星期三","📅"],["Thursday","星期四","📅"],["Friday","星期五","📅"],["Saturday","星期六","📅"],["Sunday","星期日","📅"],["today","今天","📆"],["tomorrow","明天","🗓️"]]},
+];
+
+const RHYMES=[
+  {title:"Twinkle Twinkle Little Star", text:"Twinkle, twinkle, little star. How I wonder what you are. Up above the world so high, like a diamond in the sky.", kw:"twinkle twinkle little star 儿歌"},
+  {title:"The ABC Song", text:"A B C D E F G. H I J K L M N O P. Q R S T U V. W X Y and Z. Now I know my ABC, next time won't you sing with me.", kw:"ABC song phonics"},
+  {title:"Bingo", text:"There was a farmer had a dog, and Bingo was his name-o. B-I-N-G-O, B-I-N-G-O, B-I-N-G-O, and Bingo was his name-o.", kw:"Bingo song nursery rhyme"},
+  {title:"Old MacDonald Had a Farm", text:"Old MacDonald had a farm, E-I-E-I-O. And on his farm he had a cow, E-I-E-I-O. With a moo moo here, and a moo moo there.", kw:"Old MacDonald had a farm song"},
+  {title:"If You're Happy", text:"If you're happy and you know it, clap your hands. If you're happy and you know it, clap your hands.", kw:"if you are happy clap your hands"},
+  {title:"Row Row Row Your Boat", text:"Row, row, row your boat, gently down the stream. Merrily, merrily, merrily, merrily, life is but a dream.", kw:"row row row your boat"},
+  {title:"Head Shoulders Knees and Toes", text:"Head, shoulders, knees and toes, knees and toes. Head, shoulders, knees and toes, eyes, ears, mouth and nose.", kw:"head shoulders knees and toes"},
+  {title:"London Bridge", text:"London Bridge is falling down, falling down, falling down. London Bridge is falling down, my fair lady.", kw:"london bridge is falling down"},
+];
+
+const TALK_SCENES=[
+  {name:"打招呼", lines:[["Hello!","你好！"],["Hi!","嗨！"],["Good morning!","早上好！"],["How are you?","你好吗？"],["I'm fine, thank you.","我很好，谢谢。"]]},
+  {name:"吃饭啦", lines:[["I'm hungry.","我饿了。"],["I want milk.","我想喝牛奶。"],["Yummy!","好吃！"],["Thank you.","谢谢。"],["I'm full.","我吃饱了。"]]},
+  {name:"睡觉觉", lines:[["Good night.","晚安。"],["I'm sleepy.","我困了。"],["Go to bed.","去睡觉吧。"],["Sweet dreams.","做个好梦。"],["I love you.","我爱你。"]]},
+  {name:"一起玩", lines:[["Let's play!","一起玩吧！"],["I like it.","我喜欢。"],["So fun!","真好玩！"],["Come here.","过来这里。"],["Again!","再来一次！"]]},
+  {name:"有礼貌", lines:[["Please.","请。"],["Thank you.","谢谢。"],["Sorry.","对不起。"],["Excuse me.","打扰一下。"],["You're welcome.","不客气。"]]},
+];
+
+const BOOKS=[
+  {title:"Brown Bear, Brown Bear", text:"Brown bear, brown bear, what do you see? I see a red bird looking at me. Red bird, red bird, what do you see?", kw:"brown bear brown bear 绘本"},
+  {title:"The Very Hungry Caterpillar", text:"In the light of the moon a little egg lay on a leaf. One Sunday morning the warm sun came up and pop! Out of the egg came a tiny caterpillar.", kw:"hungry caterpillar 绘本"},
+  {title:"Goodnight Moon", text:"In the great green room there was a telephone and a red balloon and a picture of the cow jumping over the moon.", kw:"goodnight moon 绘本"},
+  {title:"Dear Zoo", text:"I wrote to the zoo to send me a pet. They sent me an elephant. He was too big. I sent him back.", kw:"dear zoo 绘本"},
+  {title:"Five Little Monkeys", text:"Five little monkeys jumping on the bed. One fell off and bumped his head. Mama called the doctor and the doctor said: no more monkeys jumping on the bed!", kw:"five little monkeys 绘本"},
+  {title:"Where's Spot?", text:"Where's Spot? Is he in the clock? No. Is he under the rug? No. Is he behind the door? Yes! Here he is!", kw:"where is spot 绘本"},
+];
+
+/* ============ 链接按钮 ============ */
+function linkBtns(kw){
+  const bili="https://search.bilibili.com/all?keyword="+encodeURIComponent(kw);
+  const dy="https://www.douyin.com/search/"+encodeURIComponent(kw);
+  return `<div class="links">
+    <a class="link-btn link-bili" href="${bili}" target="_blank" rel="noopener">▶ 哔哩哔哩</a>
+    <a class="link-btn link-dy" href="${dy}" target="_blank" rel="noopener">🎵 抖音</a>
+  </div>`;
+}
+function speakBtn(text){
+  return `<button class="speak" onclick="speak('${text.replace(/'/g,"\\'")}')" aria-label="朗读">🔊</button>`;
+}
+
+/* ============ 渲染：导航 ============ */
+function renderNav(){
+  const list=$("#navList"); list.innerHTML="";
+  SECTIONS.forEach(s=>{
+    const done=isDone(s.id);
+    const el=document.createElement("div");
+    el.className="nav-item"+(state.current===s.id?" active":"");
+    el.innerHTML=`<div class="nav-ico">${heroIcon(s.color)}</div>
+      <div class="nav-txt"><b>${s.name}</b><small>${s.sub}</small></div>
+      ${done?'<span class="nav-check">✓</span>':''}`;
+    el.onclick=()=>{ go(s.id); };
+    list.appendChild(el);
+  });
+  $("#streakNum").textContent=getStreak();
+}
+
+/* ============ 渲染：首页 ============ */
+function renderHome(){
+  const doy=dayOfYear();
+  const alpha=ALPHABET[doy%26];
+  const theme=WORD_THEMES[doy%WORD_THEMES.length];
+  const rhyme=RHYMES[doy%RHYMES.length];
+  const done=getDone()[todayStr()]||[];
+  const pct=Math.round(done.length/SECTIONS.length*100);
+  const R=26, C=2*Math.PI*R;
+  const view=`<div class="day-banner">
+      <div class="d-left">
+        <b>📅 ${todayStr()} · ${weekdayCN()}</b>
+        <small>今日内容已自动更新，开始 5 分钟启蒙吧～</small>
+      </div>
+      <div class="d-right">今日<br/>${done.length}/6 完成</div>
+    </div>
+
+    <div class="card">
+      <div class="progress-ring">
+        <svg width="64" height="64">
+          <circle cx="32" cy="32" r="${R}" stroke="#e6e6f0" stroke-width="7" fill="none"/>
+          <circle cx="32" cy="32" r="${R}" stroke="url(#g)" stroke-width="7" fill="none"
+            stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct/100)}"/>
+          <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#a9c8e8"/><stop offset="1" stop-color="#c9b8e8"/></linearGradient></defs>
+        </svg>
+        <div class="ptxt">完成度 <b style="color:#6a78c0">${pct}%</b><br/>坚持就是胜利 💪</div>
+      </div>
+    </div>
+
+    <div class="home-grid">
+      ${SECTIONS.map(s=>`<div class="home-card" onclick="go('${s.id}')">
+        <div class="hi">${heroIcon(s.color)}</div>
+        <b>${s.name}</b><small>${s.sub}</small></div>`).join("")}
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <h3>🌟 今日精选</h3>
+      <p class="sub">点开任意板块开始学习</p>
+      <div class="row"><span class="emoji">${alpha[2]}</span>
+        <div class="txt"><b>字母 ${alpha[0]} — ${alpha[1]}</b><small>字母认知 · 今日首字母</small></div>
+        ${speakBtn(alpha[1])}</div>
+      <div class="row"><span class="emoji">${theme.words[0][2]}</span>
+        <div class="txt"><b>主题单词：${theme.name}</b><small>单词认知 · 今日主题</small></div>
+        ${speakBtn(theme.words[0][0])}</div>
+      <div class="row"><span class="emoji">🎵</span>
+        <div class="txt"><b>${rhyme.title}</b><small>磨耳朵 · 今日儿歌</small></div>
+        ${speakBtn(rhyme.text)}</div>
+    </div>`;
+  $("#view").innerHTML=view;
+}
+function renderHomeProgress(){ if(state.current==="home") renderHome(); }
+
+/* ============ 渲染：各板块 ============ */
+function renderAlpha(){
+  const doy=dayOfYear();
+  const main=ALPHABET[doy%26];
+  const review=ALPHABET[(doy+1)%26];
+  const songKw=`字母 ${main[0]} 自然拼读歌`;
+  const view=`<div class="day-banner">
+      <div class="d-left"><b>🔤 字母认知系列</b><small>每日 5 分钟 · 发音 + 认读</small></div>
+      <div class="d-right">${todayStr()}</div></div>
+
+    <div class="letter-hero">
+      <div class="big">${main[0]}<br/>${main[0].toLowerCase()}</div>
+      <div class="meta"><b>${main[1]}</b><small>今日字母：${main[0]} 发 /${main[0].toLowerCase()}/ 音</small>
+        <div style="margin-top:8px">${speakBtn(main[0])} ${speakBtn(main[1])}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🎵 自然拼读歌</h3>
+      <p class="sub">跟着儿歌唱出字母音，磨出语感</p>
+      <div class="row"><span class="emoji">🎤</span>
+        <div class="txt"><b>${main[0]} says /${main[0].toLowerCase()}/</b><small>${main[1]} ${main[2]} 开头音</small></div>
+        ${speakBtn(main[0]+" is for "+main[1])}</div>
+      ${linkBtns(songKw)}
+    </div>
+
+    <div class="card">
+      <h3>🔁 复习一下</h3>
+      <p class="sub">昨天附近的字母，巩固记忆</p>
+      <div class="word-grid">
+        ${[main,review].map(w=>`<div class="word-cell"><div class="emoji">${w[2]}</div>
+          <div class="en">${w[0]}</div><div class="cn">${w[1]}</div>
+          ${speakBtn(w[1])}</div>`).join("")}
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🌈 全部字母表</h3>
+      <p class="sub">点喇叭听每个字母名</p>
+      <div class="word-grid">
+        ${ALPHABET.map(w=>`<div class="word-cell"><div class="en" style="font-size:18px">${w[0]}</div>
+          <div class="cn">${w[1]}</div>${speakBtn(w[0])}</div>`).join("")}
+      </div>
+    </div>
+
+    ${doneBar("alpha")}`;
+  $("#view").innerHTML=view;
+}
+
+function renderWords(){
+  const doy=dayOfYear();
+  const theme=WORD_THEMES[doy%WORD_THEMES.length];
+  const view=`<div class="day-banner">
+      <div class="d-left"><b>🍎 单词认知系列</b><small>每日 5 分钟 · 主题单词认读</small></div>
+      <div class="d-right">${todayStr()}</div></div>
+
+    <div class="card">
+      <h3>📦 今日主题：${theme.name}</h3>
+      <p class="sub">点击喇叭听发音，跟着读一读</p>
+      <div class="word-grid">
+        ${theme.words.map(w=>`<div class="word-cell"><div class="emoji">${w[2]}</div>
+          <div class="en">${w[0]}</div><div class="cn">${w[1]}</div>
+          ${speakBtn(w[0])}</div>`).join("")}
+      </div>
+      ${linkBtns("幼儿英语 "+theme.name+" 单词")}
+    </div>
+
+    <div class="card">
+      <h3>🗣️ 跟我念</h3>
+      <p class="sub">连成小句子更自然</p>
+      ${theme.words.slice(0,4).map(w=>`<div class="row"><span class="emoji">${w[2]}</span>
+        <div class="txt"><b>I like ${w[0]}.</b><small>我喜欢${w[1]}。</small></div>
+        ${speakBtn("I like "+w[0]+".")}</div>`).join("")}
+    </div>
+
+    ${doneBar("words")}`;
+  $("#view").innerHTML=view;
+}
+
+function renderEar(){
+  const doy=dayOfYear();
+  const pick=[RHYMES[doy%RHYMES.length],RHYMES[(doy+3)%RHYMES.length],RHYMES[(doy+5)%RHYMES.length]];
+  const view=`<div class="day-banner">
+      <div class="d-left"><b>🎵 英文磨耳朵</b><small>每日 5 分钟 · 儿歌泛听</small></div>
+      <div class="d-right">${todayStr()}</div></div>
+
+    ${pick.map(r=>`<div class="card">
+      <h3>🎶 ${r.title}</h3>
+      <p class="sub">先听一遍，再跟着哼</p>
+      <div class="row"><span class="emoji">🎧</span>
+        <div class="txt"><b>播放整首</b><small>${r.text}</small></div>
+        ${speakBtn(r.text)}</div>
+      ${linkBtns(r.kw)}
+    </div>`).join("")}
+
+    ${doneBar("ear")}`;
+  $("#view").innerHTML=view;
+}
+
+function renderTalk(){
+  const doy=dayOfYear();
+  const scene=TALK_SCENES[doy%TALK_SCENES.length];
+  const view=`<div class="day-banner">
+      <div class="d-left"><b>💬 日常口语系列</b><small>每日 5 分钟 · 生活短句跟读</small></div>
+      <div class="d-right">${todayStr()}</div></div>
+
+    <div class="card">
+      <h3>🎭 今日场景：${scene.name}</h3>
+      <p class="sub">点喇叭听，大声跟读吧</p>
+      ${scene.lines.map(l=>`<div class="row"><span class="emoji">💡</span>
+        <div class="txt"><b>${l[0]}</b><small>${l[1]}</small></div>
+        ${speakBtn(l[0])}</div>`).join("")}
+      ${linkBtns("英语启蒙 日常口语 "+scene.name)}
+    </div>
+
+    <div class="card">
+      <h3>🎲 角色扮演</h3>
+      <p class="sub">和虎宝用今天的话聊聊天</p>
+      <div class="row"><span class="emoji">🐯</span>
+        <div class="txt"><b>虎宝：Let's talk!</b><small>你：选一句上面念给虎宝听</small></div>
+        ${speakBtn("Let's talk!")}</div>
+    </div>
+
+    ${doneBar("talk")}`;
+  $("#view").innerHTML=view;
+}
+
+function renderBook(){
+  const doy=dayOfYear();
+  const book=BOOKS[doy%BOOKS.length];
+  const view=`<div class="day-banner">
+      <div class="d-left"><b>📚 英文绘本系列</b><small>每日 5 分钟 · 低幼绘本</small></div>
+      <div class="d-right">${todayStr()}</div></div>
+
+    <div class="card" style="background:linear-gradient(160deg,var(--purple-soft),var(--pink-soft));">
+      <h3>📖 ${book.title}</h3>
+      <p class="sub">点喇叭听绘本朗读，看画面想象</p>
+      <div class="row"><span class="emoji">🎙️</span>
+        <div class="txt"><b>朗读这一段</b><small>${book.text}</small></div>
+        ${speakBtn(book.text)}</div>
+      ${linkBtns(book.kw)}
+    </div>
+
+    <div class="card">
+      <h3>📚 更多绘本推荐</h3>
+      <p class="sub">点开听一听，挑你喜欢的</p>
+      ${BOOKS.filter(b=>b.title!==book.title).slice(0,3).map(b=>`
+        <div class="row"><span class="emoji">📘</span>
+          <div class="txt"><b>${b.title}</b><small>绘本片段朗读</small></div>
+          ${speakBtn(b.text.split(".")[0]+".")}</div>`).join("")}
+    </div>
+
+    ${doneBar("book")}`;
+  $("#view").innerHTML=view;
+}
+
+/* ============ 抓大鹅游戏 ============ */
+let game=null;
+function renderGame(){
+  const doy=dayOfYear();
+  const theme=WORD_THEMES[doy%WORD_THEMES.length];
+  const pool=theme.words;
+  const view=`<div class="day-banner">
+      <div class="d-left"><b>🦢 趣味互动小游戏</b><small>抓大鹅 · 实物配单词</small></div>
+      <div class="d-right">${todayStr()}</div></div>
+
+    <div class="card">
+      <h3>🪿 抓大鹅配对</h3>
+      <p class="sub">帮大鹅找到正确的英文单词，每日 5 分钟</p>
+      <div class="game-top">
+        <span class="timer" id="gtimer">05:00</span>
+        <span class="score" id="gscore">得分 0</span>
+      </div>
+      <div class="goose-stage" id="stage"></div>
+      <div class="opt-grid" id="opts"></div>
+    </div>
+
+    ${doneBar("game")}`;
+  $("#view").innerHTML=view;
+  startGame(pool);
+}
+function startGame(pool){
+  clearInterval(game&&game.timer);
+  game={pool, score:0, round:0, total:Math.min(8,pool.length), time:300, timer:null, lock:false};
+  game.timer=setInterval(()=>{
+    game.time--;
+    const m=String(Math.floor(game.time/60)).padStart(2,"0"), s=String(game.time%60).padStart(2,"0");
+    const t=$("#gtimer"); if(t) t.textContent=m+":"+s;
+    if(game.time<=0) endGame();
+  },1000);
+  nextRound();
+}
+function nextRound(){
+  if(game.round>=game.total){ endGame(); return; }
+  const correct=game.pool[Math.floor(Math.random()*game.pool.length)];
+  // 干扰项
+  let opts=[correct];
+  while(opts.length<4){
+    const c=game.pool[Math.floor(Math.random()*game.pool.length)];
+    if(!opts.includes(c)) opts.push(c);
+  }
+  opts=opts.sort(()=>Math.random()-0.5);
+  const stage=$("#stage"), og=$("#opts");
+  stage.className="goose-stage";
+  stage.innerHTML=`<div class="emoji-big">🦢</div>
+    <div class="q">大鹅找到 <b>${correct[2]} ${correct[1]}</b><br/>请选出正确的英文单词：</div>`;
+  og.innerHTML="";
+  opts.forEach(o=>{
+    const b=document.createElement("button");
+    b.className="opt"; b.textContent=o[0];
+    b.onclick=()=>choose(o,correct,b,og);
+    og.appendChild(b);
+  });
+}
+function choose(pick,correct,btn,og){
+  if(game.lock) return;
+  if(pick[0]===correct[0]){
+    btn.classList.add("correct"); game.score++; game.round++;
+    $("#gscore").textContent="得分 "+game.score;
+    speak(correct[0]);
+    game.lock=true;
+    setTimeout(()=>{ game.lock=false; nextRound(); },650);
+  }else{
+    btn.classList.add("wrong"); game.lock=true;
+    const stage=$("#stage"); stage.classList.add("shake");
+    setTimeout(()=>{ stage.classList.remove("shake"); },400);
+    // 高亮正确
+    [...og.children].forEach(c=>{ if(c.textContent===correct[0]) c.classList.add("correct"); });
+    setTimeout(()=>{ game.lock=false; game.round++; nextRound(); },900);
+  }
+}
+function endGame(){
+  clearInterval(game.timer);
+  const stage=$("#stage"), og=$("#opts");
+  og.innerHTML="";
+  const msg=game.score>=game.total? "太棒啦！全对 🎉" : game.score>=game.total/2? "不错哦，继续加油 💪" : "多听几遍会更好 🐣";
+  stage.innerHTML=`<div class="game-result"><div class="big">🏆</div>
+    <h3>${msg}</h3><p>本轮得分 <b style="color:#6a78c0">${game.score}</b> / ${game.total}</p>
+    <button class="done-btn restart" onclick="renderGame()">🔄 再玩一次</button></div>`;
+  if(!isDone("game")) markDone("game");
+}
+
+/* ============ 完成按钮 ============ */
+function doneBar(sec){
+  const done=isDone(sec);
+  return `<div class="section-actions">
+    <button class="done-btn ${done?'done':''}" onclick="markDone('${sec}');this.classList.add('done');this.textContent='✓ 今日已完成';toast('打卡成功，虎宝为你点赞！')">
+      ${done?'✓ 今日已完成':'✓ 完成今日学习'}</button>
+  </div>`;
+}
+
+/* ============ 路由 ============ */
+const state={current:"home"};
+const ROUTES={home:renderHome, alpha:renderAlpha, words:renderWords, ear:renderEar, talk:renderTalk, book:renderBook, game:renderGame};
+function go(id){
+  state.current=id;
+  closeDrawer();
+  (ROUTES[id]||renderHome)();
+  renderNav();
+  $("#view").scrollTop=0;
+}
+
+/* ============ 抽屉控制 ============ */
+function openDrawer(){ $("#drawer").classList.add("show"); $("#overlay").classList.add("show"); }
+function closeDrawer(){ $("#drawer").classList.remove("show"); $("#overlay").classList.remove("show"); }
+$("#menuBtn").onclick=openDrawer;
+$("#overlay").onclick=closeDrawer;
+
+/* ============ 初始化 ============ */
+updateStreak();
+renderNav();
+renderHome();
+</script>
+</body>
+</html>
